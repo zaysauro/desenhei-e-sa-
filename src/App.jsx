@@ -96,6 +96,15 @@ export default function App() {
     [elements, layers]
   );
   const activeLayerName = layers.find(layer => layer.id === activeLayer)?.name || "Camada";
+  const visibilitySignature = layers.map(layer => `${layer.id}:${layer.visible}`).join("|");
+  const previousVisibility = useRef(visibilitySignature);
+
+  useEffect(() => {
+    if (previousVisibility.current !== visibilitySignature) {
+      previousVisibility.current = visibilitySignature;
+      excalidrawRef.current?.updateScene({ elements: visibleElements });
+    }
+  }, [visibilitySignature, visibleElements]);
 
   const saveNow = useCallback((patch = {}) => {
     setSaveState("saving");
@@ -277,7 +286,7 @@ export default function App() {
           <div className="layer-list">
             {layers.map((layer, index) => (
               <div key={layer.id} className={`layer-row ${activeLayer === layer.id ? "active" : ""}`}>
-                <button className="layer-main" onClick={() => setActiveLayer(layer.id)}>
+                <button className="layer-main" onClick={() => { setActiveLayer(layer.id); if (!layer.visible) changeLayerVisibility(layer.id); }}>
                   <span className="layer-index">{String(index + 1).padStart(2,"0")}</span>
                   {renameId === layer.id ? <input autoFocus value={renameValue} onChange={e => setRenameValue(e.target.value)} onBlur={() => renameLayer(layer)} onKeyDown={e => e.key === "Enter" && renameLayer(layer)} onClick={e => e.stopPropagation()}/> : <span className="layer-name">{layer.name}</span>}
                 </button>
