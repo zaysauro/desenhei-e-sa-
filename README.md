@@ -1,1 +1,39 @@
-# desenhei-e-sa-
+# Desenhei e Sa
+
+Editor visual baseado no Excalidraw, com gerenciamento de camadas e biblioteca de podcasts RSS.
+
+## Recursos
+
+- Canvas infinito com ferramentas do Excalidraw.
+- Camadas com criação, renomeação, visibilidade, ordenação, exclusão e mesclagem.
+- Novos elementos associados à camada ativa.
+- Salvamento automático local no navegador e atalho Ctrl/⌘ + S.
+- Importação e exportação de desenhos em JSON compatível com Excalidraw.
+- Mini player persistente com play/pause, anterior/próximo, progresso e retomada.
+- Até cinco origens RSS/XML, com lista de episódios e busca.
+
+## Persistência
+
+Desenhos, camadas, feeds e posição de reprodução são salvos no `localStorage` do navegador. Os dados permanecem no mesmo navegador e dispositivo; limpar os dados do site ou trocar de dispositivo pode removê-los. Exporte seus desenhos regularmente como backup.
+
+## RSS e CORS
+
+O app tenta buscar o feed diretamente e, se o navegador bloquear a requisição por CORS, tenta o proxy público AllOrigins. Alguns provedores podem bloquear ambos. Para uso confiável em produção, recomenda-se adicionar uma função server-side própria para buscar e normalizar feeds.
+
+## Desenvolvimento
+
+```bash
+npm install
+npm run dev
+```
+
+## Build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Licenças
+
+O editor usa o pacote oficial `@excalidraw/excalidraw`, distribuído sob licença MIT. Consulte as licenças dos pacotes instalados antes de redistribuir.
