@@ -33,7 +33,7 @@ function parseFeed(xmlText, feedUrl) {
   const title = text(channel, "title") || new URL(feedUrl).hostname;
   const image = channel.querySelector("itunes\\:image, image url")?.getAttribute("href")
     || channel.querySelector("image url")?.textContent || "";
-  const items = [...doc.querySelectorAll("item, entry")].slice(0, 100).map((item, index) => {
+  const items = [...doc.querySelectorAll("item, entry")].slice(0, 50).map((item, index) => {
     const enclosure = item.querySelector("enclosure[url], link[rel='enclosure']");
     const audioUrl = enclosure?.getAttribute("url") || enclosure?.getAttribute("href") || "";
     const link = item.querySelector("link")?.getAttribute("href") || text(item, "link");
@@ -50,7 +50,7 @@ function parseFeed(xmlText, feedUrl) {
 }
 async function loadFeed(url) {
   const target = url.trim();
-  if (!/^https?:\\/\\//i.test(target)) throw new Error("Informe um endereço RSS iniciado por http:// ou https://.");
+  if (!/^https?:\/\//i.test(target)) throw new Error("Informe um endereço RSS iniciado por http:// ou https://.");
   let response;
   try {
     response = await fetch(target, { cache: "no-store" });
