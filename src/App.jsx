@@ -264,7 +264,8 @@ export default function App() {
   const playAdjacent = direction => {
     const index = episodeList.findIndex(ep => ep.id === currentEpisode?.id);
     const next = episodeList[index + direction];
-    if (next) playEpisode(next);
+    if (next) { playEpisode(next); return true; }
+    return false;
   };
   const updateProgress = () => {
     const audio = audioRef.current;
@@ -360,8 +361,9 @@ export default function App() {
         <span className="time-label">{fmt(currentTime)}</span>
         <input className="seek" type="range" min="0" max={duration || 1} value={Math.min(currentTime, duration || 1)} onChange={e => { if (audioRef.current) audioRef.current.currentTime = Number(e.target.value); }}/>
         <span className="time-label">{fmt(duration)}</span>
+        <label className="volume-control" title="Volume"><Volume2 size={15}/><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={e => setVolume(Number(e.target.value))}/></label>
         <button className="small-icon podcast-library" onClick={() => setShowPodcast(true)} title="Abrir biblioteca"><ListMusic size={18}/></button>
-        <audio ref={audioRef} onTimeUpdate={updateProgress} onLoadedMetadata={updateProgress} onEnded={() => playAdjacent(1)}/>
+        <audio ref={audioRef} onTimeUpdate={updateProgress} onLoadedMetadata={updateProgress} onEnded={() => { if (!playAdjacent(1)) setPlaying(false); }}/>
       </div>
 
       {showPodcast && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setShowPodcast(false)}>
