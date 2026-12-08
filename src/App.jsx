@@ -246,9 +246,11 @@ export default function App() {
     if (feeds.length >= 5) { setFeedError("Limite de 5 origens atingido."); return; }
     setFeedLoading(true);
     try {
-      const parsed = await loadFeed(feedUrl);
-      if (feeds.some(feed => feed.url === feedUrl.trim())) throw new Error("Este feed já foi adicionado.");
-      setFeeds(old => [...old, { id: uid(), url: feedUrl.trim(), ...parsed }]);
+      const normalizedUrl = new URL(feedUrl.trim()).href;
+      if (feeds.some(feed => feed.url === normalizedUrl)) throw new Error("Este feed já foi adicionado.");
+      const parsed = await loadFeed(normalizedUrl);
+      if (!parsed.episodes.length) throw new Error("O feed foi acessado, mas não contém episódios com áudio.");
+      setFeeds(old => [...old, { id: uid(), url: normalizedUrl, ...parsed }]);
       setFeedUrl(""); setShowFeedForm(false);
     } catch (error) { setFeedError(error.message || "Falha ao carregar o feed."); }
     finally { setFeedLoading(false); }
@@ -258,7 +260,21 @@ export default function App() {
     setRefreshingFeed(feed.id);
     try {
       const parsed = await loadFeed(feed.url);
-      setFeeds(old => old.map(item => item.id === feed.id ? { ...item, ...parsed } : item));
+      if (!parsed.episodes.length) throw new Error("O feed não retornou episódios com áudio; sua biblioteca anterior foi preservada.");
+      setFeeds(old => old.map(item => {
+        if (item.id !== feed.id) return item;
+        // RSS feeds commonly expose only their latest 20–50 episodes.
+        // Merge instead of replacing so older episodes already saved remain available.
+        const mergedEpisodes = new Map();
+        [...item.episodes, ...parsed.episodes].forEach(episode => {
+          mergedEpisodes.set(episode.id, episode);
+        });
+        return {
+          ...item,
+          ...parsed,
+          episodes: [...mergedEpisodes.values()].slice(-100).reverse()
+        };
+      }));
     } catch (error) {
       setFeedError(`Falha ao atualizar ${feed.title}: ${error.message || "erro de rede"}`);
     } finally {
