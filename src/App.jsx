@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Excalidraw } from "@excalidraw/excalidraw";
 import {
-  AudioLines, BookOpen, Check, ChevronDown, ChevronUp, CircleHelp,
-  Download, Eye, EyeOff, FilePlus2, Headphones, Layers3, ListMusic,
+  BookOpen, Check, ChevronDown, ChevronUp,
+  Download, Eye, EyeOff, Headphones, Layers3, ListMusic,
   MoreHorizontal, Pause, Play, Plus, Radio, RefreshCw, Save, Settings2,
   SkipBack, SkipForward, Trash2, Upload, Volume2, X
 } from "lucide-react";
@@ -280,7 +280,7 @@ export default function App() {
     }
   };
   const exportDrawing = () => {
-    const blob = new Blob([JSON.stringify({ type: "excalidraw", version: 2, source: "desenhei-e-sa", elements, appState, layers }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ type: "excalidraw", version: 2, source: "desenhei-e-sa", elements, appState, layers, activeLayer, selectedLayers }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob); const a = document.createElement("a");
     a.href = url; a.download = "desenho.excalidraw"; a.click(); URL.revokeObjectURL(url);
   };
@@ -289,9 +289,20 @@ export default function App() {
     try {
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.elements)) throw new Error("Arquivo incompatível");
-      setElements(data.elements.map(el => ({ ...el, customData: { ...(el.customData || {}), layerId: el.customData?.layerId || layers[0].id } })));
-      if (Array.isArray(data.layers) && data.layers.length) setLayers(data.layers);
-      setTimeout(() => excalidrawRef.current?.updateScene({ elements: data.elements }), 0);
+      const importedLayers = Array.isArray(data.layers) && data.layers.length ? data.layers : layers;
+      const fallbackLayerId = importedLayers[0]?.id || defaultLayer.id;
+      const importedElements = data.elements.map(el => ({
+        ...el,
+        customData: { ...(el.customData || {}), layerId: el.customData?.layerId || fallbackLayerId }
+      }));
+      setLayers(importedLayers);
+      setElements(importedElements);
+      const nextActiveLayer = importedLayers.some(layer => layer.id === data.activeLayer) ? data.activeLayer : fallbackLayerId;
+      setActiveLayer(nextActiveLayer);
+      setSelectedLayers([nextActiveLayer]);
+      setTimeout(() => excalidrawRef.current?.updateScene({ elements: importedElements.filter(el =>
+        importedLayers.find(layer => layer.id === (el.customData?.layerId || fallbackLayerId))?.visible !== false
+      ) }), 0);
     } catch { alert("Não foi possível importar este arquivo."); }
     event.target.value = "";
   };
@@ -312,7 +323,7 @@ export default function App() {
       <main className="workspace">
         <aside className="layers-panel">
           <div className="panel-heading"><div><Layers3 size={16}/><strong>Camadas</strong></div><button className="small-icon" onClick={addLayer} title="Nova camada"><Plus size={17}/></button></div>
-          <p className="panel-hint">Organize os elementos do seu desenho em níveis independentes.</p>
+          <p className="panel-hint">Selecione uma camada. Use Ctrl/⌘ + clique para selecionar várias e mesclar. A ordem controla a sobreposição.</p>
           <div className="layer-list">
             {layers.map((layer, index) => (
               <div key={layer.id} className={`layer-row ${activeLayer === layer.id ? "active" : ""} ${selectedLayers.includes(layer.id) ? "multi-selected" : ""}`}>
