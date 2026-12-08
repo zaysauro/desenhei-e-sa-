@@ -104,6 +104,7 @@ export default function App() {
   const activeLayerRef = useRef(activeLayer);
   activeLayerRef.current = activeLayer;
   const visibleElementsRef = useRef([]);
+  const lastProgressPersistRef = useRef({ id: null, time: 0 });
 
 
   const visibleElements = useMemo(() => {
@@ -282,13 +283,27 @@ export default function App() {
     if (next) { playEpisode(next); return true; }
     return false;
   };
+  const commitProgress = () => {
+    const audio = audioRef.current;
+    if (!audio || !currentEpisode || !Number.isFinite(audio.currentTime)) return;
+    const time = audio.currentTime || 0;
+    setProgress(old => ({ ...old, [currentEpisode.id]: time }));
+    lastProgressPersistRef.current = { id: currentEpisode.id, time };
+  };
   const updateProgress = () => {
     const audio = audioRef.current;
     if (!audio) return;
-    setCurrentTime(audio.currentTime || 0);
+    const time = audio.currentTime || 0;
+    setCurrentTime(time);
     setDuration(audio.duration || 0);
-    if (currentEpisode && Number.isFinite(audio.currentTime)) {
-      setProgress(old => ({ ...old, [currentEpisode.id]: audio.currentTime || 0 }));
+    if (currentEpisode && Number.isFinite(time)) {
+      const last = lastProgressPersistRef.current;
+      // Avoid serializing the entire drawing on every audio timeupdate.
+      // Persist playback position at most every 10 seconds; pause/end commits exactly.
+      if (last.id !== currentEpisode.id || time - last.time >= 10) {
+        setProgress(old => ({ ...old, [currentEpisode.id]: time }));
+        lastProgressPersistRef.current = { id: currentEpisode.id, time };
+      }
     }
   };
   const exportDrawing = () => {
@@ -403,7 +418,7 @@ export default function App() {
         <span className="time-label">{fmt(duration)}</span>
         <label className="rate-control" title="Velocidade"><select aria-label="Velocidade de reprodução" value={playbackRate} onChange={e => setPlaybackRate(Number(e.target.value))}><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label><label className="volume-control" title="Volume"><Volume2 size={15}/><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={e => setVolume(Number(e.target.value))}/></label>
         <button className="small-icon podcast-library" onClick={() => setShowPodcast(true)} title="Abrir biblioteca"><ListMusic size={18}/></button>
-        <audio ref={audioRef} onTimeUpdate={updateProgress} onLoadedMetadata={updateProgress} onEnded={() => { if (!playAdjacent(1)) setPlaying(false); }}/>
+        <audio ref={audioRef} onTimeUpdate={updateProgress} onLoadedMetadata={updateProgress} onPause={commitProgress} onEnded={() => { commitProgress(); if (!playAdjacent(1)) setPlaying(false); }} onError={() => { setPlaying(false); setFeedError("Não foi possível reproduzir este áudio. O servidor pode bloquear o acesso ou o endereço pode estar indisponível."); }}/>
       </div>
 
       {showPodcast && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setShowPodcast(false)}>
