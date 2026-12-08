@@ -5,7 +5,8 @@ Editor visual baseado no Excalidraw, com gerenciamento de camadas e biblioteca d
 ## Recursos
 
 - Seleção múltipla de camadas com Ctrl/⌘ + clique, contagem de elementos e mesclagem seletiva.
-- Atualização individual dos feeds RSS sem precisar cadastrá-los novamente.
+- Atualização individual dos feeds RSS sem precisar cadastrá-los novamente, preservando até 100 episódios por origem mesmo quando o feed publica apenas os mais recentes.
+- Validação de feeds sem episódios de áudio e normalização de URLs para evitar cadastros duplicados por variações simples.
 - Controle de volume e velocidade de reprodução (0,75× a 2×) no mini player.
 - Favoritos de episódios e filtro para visualizar somente os favoritos.
 - Salvamento otimizado do progresso do áudio: intervalos de 10 segundos e gravação precisa ao pausar, trocar de episódio ou terminar.
