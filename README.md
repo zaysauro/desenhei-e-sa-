@@ -6,7 +6,9 @@ Editor visual baseado no Excalidraw, com gerenciamento de camadas e biblioteca d
 
 - Seleção múltipla de camadas com Ctrl/⌘ + clique, contagem de elementos e mesclagem seletiva.
 - Atualização individual dos feeds RSS sem precisar cadastrá-los novamente.
-- Controle de volume no mini player.
+- Controle de volume e velocidade de reprodução (0,75× a 2×) no mini player.
+- Favoritos de episódios e filtro para visualizar somente os favoritos.
+- Salvamento otimizado do progresso do áudio: intervalos de 10 segundos e gravação precisa ao pausar, trocar de episódio ou terminar.
 
 - Canvas infinito com ferramentas do Excalidraw.
 - Camadas com criação, renomeação, visibilidade, ordenação, exclusão e mesclagem.
@@ -18,7 +20,7 @@ Editor visual baseado no Excalidraw, com gerenciamento de camadas e biblioteca d
 
 ## Persistência
 
-Desenhos, camadas, feeds e posição de reprodução são salvos no `localStorage` do navegador. Os dados permanecem no mesmo navegador e dispositivo; limpar os dados do site ou trocar de dispositivo pode removê-los. Exporte seus desenhos regularmente como backup.
+Desenhos, camadas, feeds, favoritos, velocidade e posição de reprodução são salvos no `localStorage` do navegador. Os dados permanecem no mesmo navegador e dispositivo; limpar os dados do site ou trocar de dispositivo pode removê-los. Exporte seus desenhos regularmente como backup.
 
 ## RSS e CORS
 
