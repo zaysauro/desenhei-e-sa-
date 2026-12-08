@@ -274,6 +274,7 @@ export default function App() {
   };
   const toggleFavorite = id => setFavorites(old => old.includes(id) ? old.filter(item => item !== id) : [...old, id]);
   const playEpisode = episode => {
+    if (currentEpisode) commitProgress();
     setCurrentEpisode(episode); setCurrentTime(progress[episode.id] || 0); setPlaying(true);
   };
   const episodeList = feeds.flatMap(feed => feed.episodes.map(ep => ({ ...ep, feedTitle: feed.title })));
@@ -410,7 +411,7 @@ export default function App() {
         <div className="mini-meta"><strong>{currentEpisode?.title || "Seu próximo episódio"}</strong><span>{currentEpisode?.feedTitle || "Adicione até 5 feeds RSS para começar"}</span></div>
         <div className="player-controls">
           <button className="small-icon" onClick={() => playAdjacent(-1)} disabled={!currentEpisode}><SkipBack size={17}/></button>
-          <button className="play-button" onClick={() => currentEpisode ? setPlaying(!playing) : setShowPodcast(true)}>{playing ? <Pause size={16} fill="currentColor"/> : <Play size={16} fill="currentColor"/>}</button>
+          <button className="play-button" onClick={() => { if (!currentEpisode) setShowPodcast(true); else { if (playing) commitProgress(); setPlaying(!playing); } }}>{playing ? <Pause size={16} fill="currentColor"/> : <Play size={16} fill="currentColor"/>}</button>
           <button className="small-icon" onClick={() => playAdjacent(1)} disabled={!currentEpisode}><SkipForward size={17}/></button>
         </div>
         <span className="time-label">{fmt(currentTime)}</span>
@@ -418,7 +419,7 @@ export default function App() {
         <span className="time-label">{fmt(duration)}</span>
         <label className="rate-control" title="Velocidade"><select aria-label="Velocidade de reprodução" value={playbackRate} onChange={e => setPlaybackRate(Number(e.target.value))}><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label><label className="volume-control" title="Volume"><Volume2 size={15}/><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={e => setVolume(Number(e.target.value))}/></label>
         <button className="small-icon podcast-library" onClick={() => setShowPodcast(true)} title="Abrir biblioteca"><ListMusic size={18}/></button>
-        <audio ref={audioRef} onTimeUpdate={updateProgress} onLoadedMetadata={updateProgress} onPause={commitProgress} onEnded={() => { commitProgress(); if (!playAdjacent(1)) setPlaying(false); }} onError={() => { setPlaying(false); setFeedError("Não foi possível reproduzir este áudio. O servidor pode bloquear o acesso ou o endereço pode estar indisponível."); }}/>
+        <audio ref={audioRef} onTimeUpdate={updateProgress} onLoadedMetadata={updateProgress} onEnded={() => { commitProgress(); if (!playAdjacent(1)) setPlaying(false); }} onError={() => { setPlaying(false); setFeedError("Não foi possível reproduzir este áudio. O servidor pode bloquear o acesso ou o endereço pode estar indisponível."); }}/>
       </div>
 
       {showPodcast && <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setShowPodcast(false)}>
