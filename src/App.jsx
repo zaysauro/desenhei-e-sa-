@@ -291,18 +291,23 @@ export default function App() {
       if (!Array.isArray(data.elements)) throw new Error("Arquivo incompatível");
       const importedLayers = Array.isArray(data.layers) && data.layers.length ? data.layers : layers;
       const fallbackLayerId = importedLayers[0]?.id || defaultLayer.id;
-      const importedElements = data.elements.map(el => ({
-        ...el,
-        customData: { ...(el.customData || {}), layerId: el.customData?.layerId || fallbackLayerId }
-      }));
+      const importedElements = data.elements.map(el => {
+        const storedLayerId = el.customData?.layerId;
+        const layerId = importedLayers.some(layer => layer.id === storedLayerId) ? storedLayerId : fallbackLayerId;
+        return { ...el, customData: { ...(el.customData || {}), layerId } };
+      });
       setLayers(importedLayers);
       setElements(importedElements);
+      setAppState(data.appState || {});
       const nextActiveLayer = importedLayers.some(layer => layer.id === data.activeLayer) ? data.activeLayer : fallbackLayerId;
       setActiveLayer(nextActiveLayer);
       setSelectedLayers([nextActiveLayer]);
-      setTimeout(() => excalidrawRef.current?.updateScene({ elements: importedElements.filter(el =>
-        importedLayers.find(layer => layer.id === (el.customData?.layerId || fallbackLayerId))?.visible !== false
-      ) }), 0);
+      setTimeout(() => excalidrawRef.current?.updateScene({
+        elements: importedElements.filter(el =>
+          importedLayers.find(layer => layer.id === (el.customData?.layerId || fallbackLayerId))?.visible !== false
+        ),
+        appState: data.appState || {}
+      }), 0);
     } catch { alert("Não foi possível importar este arquivo."); }
     event.target.value = "";
   };
