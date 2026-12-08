@@ -4,7 +4,7 @@ import {
   BookOpen, Check, ChevronDown, ChevronUp,
   Download, Eye, EyeOff, Headphones, Layers3, ListMusic,
   MoreHorizontal, Pause, Play, Plus, Radio, RefreshCw, Save, Settings2,
-  SkipBack, SkipForward, Trash2, Upload, Volume2, X
+  SkipBack, SkipForward, Star, Trash2, Upload, Volume2, X
 } from "lucide-react";
 
 const STORE = "desenhei-e-sa:v1";
@@ -94,6 +94,9 @@ export default function App() {
   const [renameId, setRenameId] = useState(null);
   const [renameValue, setRenameValue] = useState("");
   const [volume, setVolume] = useState(0.85);
+  const [playbackRate, setPlaybackRate] = useState(saved.playbackRate || 1);
+  const [favorites, setFavorites] = useState(Array.isArray(saved.favorites) ? saved.favorites : []);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const excalidrawRef = useRef(null);
   const audioRef = useRef(null);
@@ -125,12 +128,12 @@ export default function App() {
     setSaveState("saving");
     const data = {
       layers, elements, appState: { viewBackgroundColor: appState.viewBackgroundColor, zoom: appState.zoom },
-      activeLayer, selectedLayers, feeds, currentEpisode, progress, ...patch
+      activeLayer, selectedLayers, feeds, currentEpisode, progress, playbackRate, favorites, ...patch
     };
     const ok = persist(data);
     setSaveState(ok ? "saved" : "error");
     setStorageWarning(ok ? "" : "O armazenamento local está cheio ou indisponível. Exporte seu desenho para não perder alterações.");
-  }, [layers, elements, appState, activeLayer, feeds, currentEpisode, progress]);
+  }, [layers, elements, appState, activeLayer, feeds, currentEpisode, progress, playbackRate, favorites]);
 
   useEffect(() => {
     clearTimeout(saveTimer.current);
@@ -156,9 +159,10 @@ export default function App() {
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = volume;
+    audio.playbackRate = playbackRate;
     if (playing) audio.play().catch(() => setPlaying(false));
     else audio.pause();
-  }, [playing, volume]);
+  }, [playing, volume, playbackRate]);
 
   useEffect(() => {
     const onKey = event => {
@@ -267,6 +271,7 @@ export default function App() {
       setPlaying(false); setCurrentEpisode(null);
     }
   };
+  const toggleFavorite = id => setFavorites(old => old.includes(id) ? old.filter(item => item !== id) : [...old, id]);
   const playEpisode = episode => {
     setCurrentEpisode(episode); setCurrentTime(progress[episode.id] || 0); setPlaying(true);
   };
@@ -396,7 +401,7 @@ export default function App() {
         <span className="time-label">{fmt(currentTime)}</span>
         <input className="seek" type="range" min="0" max={duration || 1} value={Math.min(currentTime, duration || 1)} onChange={e => { if (audioRef.current) audioRef.current.currentTime = Number(e.target.value); }}/>
         <span className="time-label">{fmt(duration)}</span>
-        <label className="volume-control" title="Volume"><Volume2 size={15}/><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={e => setVolume(Number(e.target.value))}/></label>
+        <label className="rate-control" title="Velocidade"><select aria-label="Velocidade de reprodução" value={playbackRate} onChange={e => setPlaybackRate(Number(e.target.value))}><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select></label><label className="volume-control" title="Volume"><Volume2 size={15}/><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={e => setVolume(Number(e.target.value))}/></label>
         <button className="small-icon podcast-library" onClick={() => setShowPodcast(true)} title="Abrir biblioteca"><ListMusic size={18}/></button>
         <audio ref={audioRef} onTimeUpdate={updateProgress} onLoadedMetadata={updateProgress} onEnded={() => { if (!playAdjacent(1)) setPlaying(false); }}/>
       </div>
@@ -409,7 +414,7 @@ export default function App() {
           {showFeedForm && <form className="feed-form" onSubmit={addFeed}><label>URL do feed RSS/XML</label><div><input value={feedUrl} onChange={e => setFeedUrl(e.target.value)} placeholder="https://exemplo.com/podcast/feed.xml" type="url" required/><button className="primary-btn" disabled={feedLoading}>{feedLoading ? <RefreshCw className="spin" size={15}/> : <Plus size={15}/>} Adicionar</button></div>{feedError && <p className="error-text">{feedError}</p>}<small>Feeds públicos. Alguns servidores bloqueiam leitura pelo navegador (CORS); nesses casos é necessário um proxy compatível.</small></form>}
           <div className="podcast-content">
             <div className="feed-column"><div className="section-label">SUAS ORIGENS</div>{feeds.length === 0 ? <div className="empty-state"><BookOpen size={23}/><strong>Nenhum feed adicionado</strong><span>Adicione um endereço RSS para carregar os episódios.</span></div> : feeds.map(feed => <div className="feed-card" key={feed.id}><div className="feed-avatar">{feed.image ? <img src={feed.image} alt=""/> : <Radio size={18}/>}</div><div className="feed-details"><strong>{feed.title}</strong><span>{feed.episodes.length} episódios disponíveis</span></div><button className="small-icon" onClick={() => refreshFeed(feed)} title="Atualizar episódios" disabled={refreshingFeed === feed.id}>{refreshingFeed === feed.id ? <RefreshCw className="spin" size={14}/> : <RefreshCw size={14}/>}</button><button className="small-icon danger-icon" onClick={() => removeFeed(feed.id)} title="Remover feed"><Trash2 size={15}/></button></div>)}</div>
-            <div className="episode-column"><div className="section-label">EPISÓDIOS {search && "• FILTRADOS"}</div><input className="search-input" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar episódio ou programa…"/>{episodeList.filter(ep => `${ep.title} ${ep.feedTitle}`.toLowerCase().includes(search.toLowerCase())).length === 0 ? <div className="empty-state compact"><Headphones size={22}/><span>Os episódios dos seus feeds aparecerão aqui.</span></div> : episodeList.filter(ep => `${ep.title} ${ep.feedTitle}`.toLowerCase().includes(search.toLowerCase())).map(ep => <button className={`episode-row ${currentEpisode?.id === ep.id ? "selected" : ""}`} key={ep.id} onClick={() => playEpisode(ep)}><span className="episode-play">{currentEpisode?.id === ep.id && playing ? <Volume2 size={15}/> : <Play size={14}/>}</span><span className="episode-info"><strong>{ep.title}</strong><small>{ep.feedTitle} {ep.date ? " • " + new Date(ep.date).toLocaleDateString("pt-BR") : ""}</small></span></button>)}</div>
+            <div className="episode-column"><div className="section-label episode-heading">EPISÓDIOS {search && "• FILTRADOS"}<button className={`favorite-filter ${favoritesOnly ? "active" : ""}`} onClick={() => setFavoritesOnly(!favoritesOnly)}><Star size={12} fill={favoritesOnly ? "currentColor" : "none"}/> Favoritos</button></div><input className="search-input" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar episódio ou programa…"/>{episodeList.filter(ep => (!favoritesOnly || favorites.includes(ep.id)) && `${ep.title} ${ep.feedTitle}`.toLowerCase().includes(search.toLowerCase())).length === 0 ? <div className="empty-state compact"><Headphones size={22}/><span>Os episódios dos seus feeds aparecerão aqui.</span></div> : episodeList.filter(ep => (!favoritesOnly || favorites.includes(ep.id)) && `${ep.title} ${ep.feedTitle}`.toLowerCase().includes(search.toLowerCase())).map(ep => <button className={`episode-row ${currentEpisode?.id === ep.id ? "selected" : ""}`} key={ep.id} onClick={() => playEpisode(ep)}><span className="episode-play">{currentEpisode?.id === ep.id && playing ? <Volume2 size={15}/> : <Play size={14}/>}</span><span className="episode-info"><strong>{ep.title}</strong><small>{ep.feedTitle} {ep.date ? " • " + new Date(ep.date).toLocaleDateString("pt-BR") : ""}</small></span><span className={`favorite-toggle ${favorites.includes(ep.id) ? "active" : ""}`} role="button" title={favorites.includes(ep.id) ? "Remover dos favoritos" : "Adicionar aos favoritos"} onClick={event => { event.stopPropagation(); toggleFavorite(ep.id); }}><Star size={15} fill={favorites.includes(ep.id) ? "currentColor" : "none"}/></span></button>)}</div>
           </div>
           <footer className="modal-footer"><span><Check size={14}/> Feeds e progresso salvos neste dispositivo</span><span>Áudio via RSS / enclosure</span></footer>
         </section>
