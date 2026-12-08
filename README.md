@@ -4,6 +4,10 @@ Editor visual baseado no Excalidraw, com gerenciamento de camadas e biblioteca d
 
 ## Recursos
 
+- Seleção múltipla de camadas com Ctrl/⌘ + clique, contagem de elementos e mesclagem seletiva.
+- Atualização individual dos feeds RSS sem precisar cadastrá-los novamente.
+- Controle de volume no mini player.
+
 - Canvas infinito com ferramentas do Excalidraw.
 - Camadas com criação, renomeação, visibilidade, ordenação, exclusão e mesclagem.
 - Novos elementos associados à camada ativa.
