@@ -94,10 +94,12 @@ export default function App() {
   const visibleElementsRef = useRef([]);
 
 
-  const visibleElements = useMemo(
-    () => elements.filter(el => layers.find(layer => layer.id === (el.customData?.layerId || defaultLayer.id))?.visible !== false),
-    [elements, layers]
-  );
+  const visibleElements = useMemo(() => {
+    const order = new Map(layers.map((layer, index) => [layer.id, index]));
+    return elements
+      .filter(el => layers.find(layer => layer.id === (el.customData?.layerId || defaultLayer.id))?.visible !== false)
+      .sort((a, b) => (order.get(a.customData?.layerId || defaultLayer.id) ?? 0) - (order.get(b.customData?.layerId || defaultLayer.id) ?? 0));
+  }, [elements, layers]);
   const activeLayerName = layers.find(layer => layer.id === activeLayer)?.name || "Camada";
   visibleElementsRef.current = visibleElements;
   const visibilitySignature = layers.map(layer => `${layer.id}:${layer.visible}`).join("|");
