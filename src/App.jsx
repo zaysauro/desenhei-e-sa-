@@ -91,21 +91,24 @@ export default function App() {
   const saveTimer = useRef(null);
   const activeLayerRef = useRef(activeLayer);
   activeLayerRef.current = activeLayer;
+  const visibleElementsRef = useRef([]);
+
 
   const visibleElements = useMemo(
     () => elements.filter(el => layers.find(layer => layer.id === (el.customData?.layerId || defaultLayer.id))?.visible !== false),
     [elements, layers]
   );
   const activeLayerName = layers.find(layer => layer.id === activeLayer)?.name || "Camada";
+  visibleElementsRef.current = visibleElements;
   const visibilitySignature = layers.map(layer => `${layer.id}:${layer.visible}`).join("|");
   const previousVisibility = useRef(visibilitySignature);
 
   useEffect(() => {
     if (previousVisibility.current !== visibilitySignature) {
       previousVisibility.current = visibilitySignature;
-      excalidrawRef.current?.updateScene({ elements: visibleElements });
+      excalidrawRef.current?.updateScene({ elements: visibleElementsRef.current });
     }
-  }, [visibilitySignature, visibleElements]);
+  }, [visibilitySignature]);
 
   const saveNow = useCallback((patch = {}) => {
     setSaveState("saving");
