@@ -67,8 +67,15 @@ export default function App() {
   const [layers, setLayers] = useState(Array.isArray(saved.layers) && saved.layers.length ? saved.layers : initialLayers);
   const [elements, setElements] = useState(Array.isArray(saved.elements) ? saved.elements : []);
   const [appState, setAppState] = useState(saved.appState || {});
-  const [activeLayer, setActiveLayer] = useState(saved.activeLayer || defaultLayer.id);
-  const [selectedLayers, setSelectedLayers] = useState(Array.isArray(saved.selectedLayers) ? saved.selectedLayers : [saved.activeLayer || defaultLayer.id]);
+  const [activeLayer, setActiveLayer] = useState(
+    Array.isArray(saved.layers) && saved.layers.some(layer => layer.id === saved.activeLayer)
+      ? saved.activeLayer : (saved.layers?.[0]?.id || defaultLayer.id)
+  );
+  const [selectedLayers, setSelectedLayers] = useState(
+    Array.isArray(saved.selectedLayers)
+      ? saved.selectedLayers.filter(id => saved.layers?.some(layer => layer.id === id))
+      : [saved.activeLayer || saved.layers?.[0]?.id || defaultLayer.id]
+  );
   const [feeds, setFeeds] = useState(Array.isArray(saved.feeds) ? saved.feeds.slice(0, 5) : []);
   const [currentEpisode, setCurrentEpisode] = useState(saved.currentEpisode || null);
   const [progress, setProgress] = useState(saved.progress && typeof saved.progress === "object" ? saved.progress : {});
