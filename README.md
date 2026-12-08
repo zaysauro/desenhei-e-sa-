@@ -20,6 +20,10 @@ Desenhos, camadas, feeds e posição de reprodução são salvos no `localStorag
 
 O app tenta buscar o feed diretamente e, se o navegador bloquear a requisição por CORS, tenta o proxy público AllOrigins. Alguns provedores podem bloquear ambos. Para uso confiável em produção, recomenda-se adicionar uma função server-side própria para buscar e normalizar feeds.
 
+## Estado do projeto
+
+O pipeline de integração contínua executa instalação e build de produção a cada atualização da branch `main`.
+
 ## Desenvolvimento
 
 ```bash
