@@ -78,6 +78,7 @@ export default function App() {
   const [showFeedForm, setShowFeedForm] = useState(false);
   const [feedUrl, setFeedUrl] = useState("");
   const [feedLoading, setFeedLoading] = useState(false);
+  const [refreshingFeed, setRefreshingFeed] = useState(null);
   const [feedError, setFeedError] = useState("");
   const [search, setSearch] = useState("");
   const [saveState, setSaveState] = useState("saved");
@@ -237,6 +238,18 @@ export default function App() {
     } catch (error) { setFeedError(error.message || "Falha ao carregar o feed."); }
     finally { setFeedLoading(false); }
   };
+  const refreshFeed = async feed => {
+    setFeedError("");
+    setRefreshingFeed(feed.id);
+    try {
+      const parsed = await loadFeed(feed.url);
+      setFeeds(old => old.map(item => item.id === feed.id ? { ...item, ...parsed } : item));
+    } catch (error) {
+      setFeedError(`Falha ao atualizar ${feed.title}: ${error.message || "erro de rede"}`);
+    } finally {
+      setRefreshingFeed(null);
+    }
+  };
   const removeFeed = id => {
     const feed = feeds.find(item => item.id === id);
     setFeeds(old => old.filter(item => item.id !== id));
@@ -357,7 +370,7 @@ export default function App() {
           <div className="feed-toolbar"><span>{feeds.length} de 5 origens cadastradas</span><button className="primary-btn" onClick={() => setShowFeedForm(!showFeedForm)} disabled={feeds.length >= 5}><Plus size={15}/> Adicionar feed</button></div>
           {showFeedForm && <form className="feed-form" onSubmit={addFeed}><label>URL do feed RSS/XML</label><div><input value={feedUrl} onChange={e => setFeedUrl(e.target.value)} placeholder="https://exemplo.com/podcast/feed.xml" type="url" required/><button className="primary-btn" disabled={feedLoading}>{feedLoading ? <RefreshCw className="spin" size={15}/> : <Plus size={15}/>} Adicionar</button></div>{feedError && <p className="error-text">{feedError}</p>}<small>Feeds públicos. Alguns servidores bloqueiam leitura pelo navegador (CORS); nesses casos é necessário um proxy compatível.</small></form>}
           <div className="podcast-content">
-            <div className="feed-column"><div className="section-label">SUAS ORIGENS</div>{feeds.length === 0 ? <div className="empty-state"><BookOpen size={23}/><strong>Nenhum feed adicionado</strong><span>Adicione um endereço RSS para carregar os episódios.</span></div> : feeds.map(feed => <div className="feed-card" key={feed.id}><div className="feed-avatar">{feed.image ? <img src={feed.image} alt=""/> : <Radio size={18}/>}</div><div className="feed-details"><strong>{feed.title}</strong><span>{feed.episodes.length} episódios disponíveis</span></div><button className="small-icon danger-icon" onClick={() => removeFeed(feed.id)} title="Remover feed"><Trash2 size={15}/></button></div>)}</div>
+            <div className="feed-column"><div className="section-label">SUAS ORIGENS</div>{feeds.length === 0 ? <div className="empty-state"><BookOpen size={23}/><strong>Nenhum feed adicionado</strong><span>Adicione um endereço RSS para carregar os episódios.</span></div> : feeds.map(feed => <div className="feed-card" key={feed.id}><div className="feed-avatar">{feed.image ? <img src={feed.image} alt=""/> : <Radio size={18}/>}</div><div className="feed-details"><strong>{feed.title}</strong><span>{feed.episodes.length} episódios disponíveis</span></div><button className="small-icon" onClick={() => refreshFeed(feed)} title="Atualizar episódios" disabled={refreshingFeed === feed.id}>{refreshingFeed === feed.id ? <RefreshCw className="spin" size={14}/> : <RefreshCw size={14}/>}</button><button className="small-icon danger-icon" onClick={() => removeFeed(feed.id)} title="Remover feed"><Trash2 size={15}/></button></div>)}</div>
             <div className="episode-column"><div className="section-label">EPISÓDIOS {search && "• FILTRADOS"}</div><input className="search-input" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar episódio ou programa…"/>{episodeList.filter(ep => `${ep.title} ${ep.feedTitle}`.toLowerCase().includes(search.toLowerCase())).length === 0 ? <div className="empty-state compact"><Headphones size={22}/><span>Os episódios dos seus feeds aparecerão aqui.</span></div> : episodeList.filter(ep => `${ep.title} ${ep.feedTitle}`.toLowerCase().includes(search.toLowerCase())).map(ep => <button className={`episode-row ${currentEpisode?.id === ep.id ? "selected" : ""}`} key={ep.id} onClick={() => playEpisode(ep)}><span className="episode-play">{currentEpisode?.id === ep.id && playing ? <Volume2 size={15}/> : <Play size={14}/>}</span><span className="episode-info"><strong>{ep.title}</strong><small>{ep.feedTitle} {ep.date ? " • " + new Date(ep.date).toLocaleDateString("pt-BR") : ""}</small></span></button>)}</div>
           </div>
           <footer className="modal-footer"><span><Check size={14}/> Feeds e progresso salvos neste dispositivo</span><span>Áudio via RSS / enclosure</span></footer>
