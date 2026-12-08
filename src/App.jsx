@@ -68,6 +68,7 @@ export default function App() {
   const [elements, setElements] = useState(Array.isArray(saved.elements) ? saved.elements : []);
   const [appState, setAppState] = useState(saved.appState || {});
   const [activeLayer, setActiveLayer] = useState(saved.activeLayer || defaultLayer.id);
+  const [selectedLayers, setSelectedLayers] = useState(Array.isArray(saved.selectedLayers) ? saved.selectedLayers : [saved.activeLayer || defaultLayer.id]);
   const [feeds, setFeeds] = useState(Array.isArray(saved.feeds) ? saved.feeds.slice(0, 5) : []);
   const [currentEpisode, setCurrentEpisode] = useState(saved.currentEpisode || null);
   const [progress, setProgress] = useState(saved.progress && typeof saved.progress === "object" ? saved.progress : {});
@@ -117,7 +118,7 @@ export default function App() {
     setSaveState("saving");
     const data = {
       layers, elements, appState: { viewBackgroundColor: appState.viewBackgroundColor, zoom: appState.zoom },
-      activeLayer, feeds, currentEpisode, progress, ...patch
+      activeLayer, selectedLayers, feeds, currentEpisode, progress, ...patch
     };
     const ok = persist(data);
     setSaveState(ok ? "saved" : "error");
@@ -186,7 +187,7 @@ export default function App() {
   };
   const addLayer = () => {
     const layer = { id: uid(), name: `Camada ${layers.length + 1}`, visible: true };
-    setLayers(old => [...old, layer]); setActiveLayer(layer.id);
+    setLayers(old => [...old, layer]); setActiveLayer(layer.id); setSelectedLayers([layer.id]);
   };
   const renameLayer = layer => {
     const name = renameValue.trim();
@@ -199,6 +200,7 @@ export default function App() {
     setElements(old => old.map(el => el.customData?.layerId === id
       ? { ...el, customData: { ...(el.customData || {}), layerId: fallback.id } } : el));
     setLayers(old => old.filter(layer => layer.id !== id));
+    setSelectedLayers(old => old.filter(layerId => layerId !== id).length ? old.filter(layerId => layerId !== id) : [fallback.id]);
     if (activeLayer === id) setActiveLayer(fallback.id);
   };
   const moveLayer = (id, direction) => {
@@ -216,13 +218,14 @@ export default function App() {
       ? { ...el, customData: { ...(el.customData || {}), layerId: activeLayer } } : el));
   };
   const mergeLayers = () => {
-    const selectedIds = layers.filter(layer => layer.visible).map(layer => layer.id);
+    const selectedIds = layers.filter(layer => selectedLayers.includes(layer.id)).map(layer => layer.id);
     if (selectedIds.length < 2) return;
-    const target = selectedIds[0];
+    const target = selectedIds.includes(activeLayer) ? activeLayer : selectedIds[0];
     setElements(old => old.map(el => selectedIds.includes(el.customData?.layerId || defaultLayer.id)
       ? { ...el, customData: { ...(el.customData || {}), layerId: target } } : el));
     setLayers(old => old.filter(layer => !selectedIds.includes(layer.id) || layer.id === target));
     setActiveLayer(target);
+    setSelectedLayers([target]);
   };
 
   const addFeed = async event => {
@@ -312,10 +315,19 @@ export default function App() {
           <p className="panel-hint">Organize os elementos do seu desenho em níveis independentes.</p>
           <div className="layer-list">
             {layers.map((layer, index) => (
-              <div key={layer.id} className={`layer-row ${activeLayer === layer.id ? "active" : ""}`}>
-                <button className="layer-main" onClick={() => { setActiveLayer(layer.id); if (!layer.visible) changeLayerVisibility(layer.id); }}>
+              <div key={layer.id} className={`layer-row ${activeLayer === layer.id ? "active" : ""} ${selectedLayers.includes(layer.id) ? "multi-selected" : ""}`}>
+                <button className="layer-main" onClick={event => {
+                  setActiveLayer(layer.id);
+                  if (event.metaKey || event.ctrlKey) {
+                    setSelectedLayers(old => old.includes(layer.id) ? old.filter(id => id !== layer.id) : [...old, layer.id]);
+                  } else {
+                    setSelectedLayers([layer.id]);
+                  }
+                  if (!layer.visible) changeLayerVisibility(layer.id);
+                }}>
                   <span className="layer-index">{String(index + 1).padStart(2,"0")}</span>
                   {renameId === layer.id ? <input autoFocus value={renameValue} onChange={e => setRenameValue(e.target.value)} onBlur={() => renameLayer(layer)} onKeyDown={e => e.key === "Enter" && renameLayer(layer)} onClick={e => e.stopPropagation()}/> : <span className="layer-name">{layer.name}</span>}
+                  <span className="layer-count">{elements.filter(el => (el.customData?.layerId || defaultLayer.id) === layer.id && !el.isDeleted).length}</span>
                 </button>
                 <button className="small-icon" title={layer.visible ? "Ocultar camada" : "Mostrar camada"} onClick={() => changeLayerVisibility(layer.id)}>{layer.visible ? <Eye size={14}/> : <EyeOff size={14}/>}</button>
                 <div className="layer-menu">
@@ -332,7 +344,7 @@ export default function App() {
           </div>
           <div className="layer-tools">
             <button onClick={moveSelectedToActive}>Mover seleção para ativa</button>
-            <button onClick={mergeLayers}>Mesclar camadas visíveis</button>
+            <button onClick={mergeLayers} disabled={selectedLayers.length < 2}>Mesclar selecionadas ({selectedLayers.length})</button>
           </div>
           <div className="sidebar-bottom"><div className="active-label">CAMADA ATIVA</div><strong>{activeLayerName}</strong><span>Novos elementos serão associados a ela.</span></div>
         </aside>
