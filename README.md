@@ -1,4 +1,4 @@
-# Desenhei e Sa
+# Desenhei e saí correndo..
 
 Editor visual baseado no Excalidraw, com gerenciamento de camadas e biblioteca de podcasts RSS.
 
