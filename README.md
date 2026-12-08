@@ -20,6 +20,10 @@ Desenhos, camadas, feeds e posição de reprodução são salvos no `localStorag
 
 O app tenta buscar o feed diretamente e, se o navegador bloquear a requisição por CORS, tenta o proxy público AllOrigins. Alguns provedores podem bloquear ambos. Para uso confiável em produção, recomenda-se adicionar uma função server-side própria para buscar e normalizar feeds.
 
+## Deploy na Vercel
+
+O repositório inclui `vercel.json` com build `npm run build` e saída `dist`. Importe o repositório na Vercel e mantenha esses valores como padrão. Cada push na branch conectada pode gerar um deploy conforme as configurações do projeto.
+
 ## Estado do projeto
 
 O pipeline de integração contínua executa instalação e build de produção a cada atualização da branch `main`.
