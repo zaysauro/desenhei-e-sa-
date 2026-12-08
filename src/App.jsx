@@ -41,7 +41,7 @@ function parseFeed(xmlText, feedUrl) {
     return {
       id: text(item, "guid") || link || `${feedUrl}#${index}`,
       title: text(item, "title") || "Episódio sem título",
-      description: text(item, "description") || text(item, "summary") || "",
+      description: (text(item, "description") || text(item, "summary") || "").slice(0, 1200),
       date: text(item, "pubDate") || text(item, "published"),
       audioUrl, link, image: itemImage
     };
@@ -64,13 +64,13 @@ async function loadFeed(url) {
 
 export default function App() {
   const saved = useMemo(readStore, []);
-  const [layers, setLayers] = useState(saved.layers?.length ? saved.layers : initialLayers);
-  const [elements, setElements] = useState(saved.elements || []);
+  const [layers, setLayers] = useState(Array.isArray(saved.layers) && saved.layers.length ? saved.layers : initialLayers);
+  const [elements, setElements] = useState(Array.isArray(saved.elements) ? saved.elements : []);
   const [appState, setAppState] = useState(saved.appState || {});
   const [activeLayer, setActiveLayer] = useState(saved.activeLayer || defaultLayer.id);
-  const [feeds, setFeeds] = useState(saved.feeds || []);
+  const [feeds, setFeeds] = useState(Array.isArray(saved.feeds) ? saved.feeds.slice(0, 5) : []);
   const [currentEpisode, setCurrentEpisode] = useState(saved.currentEpisode || null);
-  const [progress, setProgress] = useState(saved.progress || {});
+  const [progress, setProgress] = useState(saved.progress && typeof saved.progress === "object" ? saved.progress : {});
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
@@ -81,6 +81,7 @@ export default function App() {
   const [feedError, setFeedError] = useState("");
   const [search, setSearch] = useState("");
   const [saveState, setSaveState] = useState("saved");
+  const [storageWarning, setStorageWarning] = useState("");
   const [renameId, setRenameId] = useState(null);
   const [renameValue, setRenameValue] = useState("");
   const [volume, setVolume] = useState(0.85);
@@ -114,6 +115,7 @@ export default function App() {
     };
     const ok = persist(data);
     setSaveState(ok ? "saved" : "error");
+    setStorageWarning(ok ? "" : "O armazenamento local está cheio ou indisponível. Exporte seu desenho para não perder alterações.");
   }, [layers, elements, appState, activeLayer, feeds, currentEpisode, progress]);
 
   useEffect(() => {
@@ -162,13 +164,16 @@ export default function App() {
       const layerId = el.customData?.layerId || old?.customData?.layerId || activeLayerRef.current;
       return { ...el, customData: { ...(el.customData || {}), layerId } };
     });
-    const changedIds = new Set(changed.map(el => el.id));
-    const removed = new Set(elements.filter(el => !changedIds.has(el.id) && !el.isDeleted).map(el => el.id));
-    const hidden = elements.filter(el => !visibleElements.some(v => v.id === el.id) && !removed.has(el.id));
-    const next = [...hidden.filter(el => !changedIds.has(el.id)), ...merged];
+    // Excalidraw only knows about visible layers. Preserve every element in
+    // hidden layers when the visible scene changes, otherwise toggling a layer
+    // could accidentally erase its contents from the persisted document.
+    const hidden = elements.filter(el =>
+      layers.find(layer => layer.id === (el.customData?.layerId || defaultLayer.id))?.visible === false
+    );
+    const next = [...hidden, ...merged];
     setElements(next);
     setAppState({ viewBackgroundColor: state.viewBackgroundColor, zoom: state.zoom });
-  }, [elements, visibleElements]);
+  }, [elements, layers]);
 
   const changeLayerVisibility = id => {
     setLayers(old => old.map(layer => layer.id === id ? { ...layer, visible: !layer.visible } : layer));
@@ -248,7 +253,9 @@ export default function App() {
     if (!audio) return;
     setCurrentTime(audio.currentTime || 0);
     setDuration(audio.duration || 0);
-    if (currentEpisode) setProgress(old => ({ ...old, [currentEpisode.id]: audio.currentTime || 0 }));
+    if (currentEpisode && Number.isFinite(audio.currentTime)) {
+      setProgress(old => ({ ...old, [currentEpisode.id]: audio.currentTime || 0 }));
+    }
   };
   const exportDrawing = () => {
     const blob = new Blob([JSON.stringify({ type: "excalidraw", version: 2, source: "desenhei-e-sa", elements, appState, layers }, null, 2)], { type: "application/json" });
@@ -279,6 +286,7 @@ export default function App() {
           <button className="podcast-open" onClick={() => setShowPodcast(true)}><Headphones size={16}/> Podcasts <span>{feeds.length}/5</span></button>
         </div>
       </header>
+      {storageWarning && <div className="storage-warning" role="alert">{storageWarning}</div>}
       <main className="workspace">
         <aside className="layers-panel">
           <div className="panel-heading"><div><Layers3 size={16}/><strong>Camadas</strong></div><button className="small-icon" onClick={addLayer} title="Nova camada"><Plus size={17}/></button></div>
