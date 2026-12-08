@@ -265,14 +265,13 @@ export default function App() {
         if (item.id !== feed.id) return item;
         // RSS feeds commonly expose only their latest 20–50 episodes.
         // Merge instead of replacing so older episodes already saved remain available.
-        const mergedEpisodes = new Map();
-        [...item.episodes, ...parsed.episodes].forEach(episode => {
-          mergedEpisodes.set(episode.id, episode);
-        });
+        const freshIds = new Set(parsed.episodes.map(episode => episode.id));
+        const retainedEpisodes = item.episodes.filter(episode => !freshIds.has(episode.id));
         return {
           ...item,
           ...parsed,
-          episodes: [...mergedEpisodes.values()].slice(-100).reverse()
+          // Keep the RSS order (usually newest first), then append older cached episodes.
+          episodes: [...parsed.episodes, ...retainedEpisodes].slice(0, 100)
         };
       }));
     } catch (error) {
